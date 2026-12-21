@@ -166,6 +166,13 @@ export class SettingsPage {
     return this.reader(name).locator('img');
   }
 
+  /** Pixels of empty space between the bottom of one section card and the top of the next. */
+  async spaceBetween(above: string, below: string) {
+    const top = await this.page.getByRole('region', { name: above, exact: true }).boundingBox();
+    const bottom = await this.page.getByRole('region', { name: below, exact: true }).boundingBox();
+    return Math.round(bottom!.y - (top!.y + top!.height));
+  }
+
   /** Asks the API for the settings, as a client that skips the page would. */
   getViaApi() {
     return this.page.request.get('/api/settings');
@@ -225,6 +232,27 @@ export class SettingsPage {
 
   async removeStreakReward(name: string) {
     await this.streakRewards().getByRole('button', { name: `Remove ${name}` }).click();
+  }
+
+  /** The "Streak healing" card: one row, the activity or "No activity set". */
+  streakHealing() {
+    return this.page.getByRole('region', { name: 'Streak healing', exact: true });
+  }
+
+  async setHealingActivity() {
+    await this.streakHealing().getByRole('button', { name: 'Set an activity' }).click();
+  }
+
+  async editHealingActivity(name: string) {
+    await this.streakHealing().getByRole('button', { name: `Edit ${name}` }).click();
+  }
+
+  async removeHealingActivity(name: string) {
+    await this.streakHealing().getByRole('button', { name: `Remove ${name}` }).click();
+  }
+
+  async breakRemovingHealing() {
+    await this.page.route('**/api/streak-healing/activity', (route) => (route.request().method() === 'DELETE' ? route.abort() : route.continue()));
   }
 
   notificationsCard() {
