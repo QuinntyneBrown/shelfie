@@ -31,7 +31,14 @@
         "invalid",
         "submitting",
         "error",
-        "expired"
+        "expired",
+        "one-provider",
+        "no-providers",
+        "redirecting",
+        "provider-no-email",
+        "provider-reader",
+        "provider-cancelled",
+        "provider-failed"
       ],
       "not_applicable": {
         "loading": "The sign-in form needs no data before it renders.",
@@ -39,7 +46,10 @@
       },
       "requirements": [
         "L2-002",
-        "L2-003"
+        "L2-003",
+        "L2-154",
+        "L2-157",
+        "L2-158"
       ]
     },
     {
@@ -48,19 +58,29 @@
       "title": "Create a parent account",
       "route": "/sign-up",
       "requirements": [
-        "L2-033"
+        "L2-033",
+        "L2-154",
+        "L2-156",
+        "L2-157"
       ],
       "states": [
         "default",
         "invalid",
         "taken",
         "submitting",
-        "error"
+        "error",
+        "one-provider",
+        "no-providers",
+        "redirecting",
+        "provider-no-email",
+        "provider-reader",
+        "provider-cancelled",
+        "provider-failed"
       ],
       "not_applicable": {
         "loading": "The form needs no data before it renders.",
         "empty": "A single form; there is no collection to be empty.",
-        "success": "Success signs the parent in and opens Review (pages/review/empty.html)."
+        "success": "Success signs the parent in and opens the set-up wizard (pages/onboarding/welcome.html)."
       }
     },
     {
@@ -82,6 +102,43 @@
         "loading": "The token is checked when the page opens; a bad token shows the error state directly.",
         "empty": "A single form; there is no collection to be empty.",
         "success": "Success signs the parent in and opens Review."
+      }
+    },
+    {
+      "id": "onboarding",
+      "kind": "page",
+      "title": "Set up your family",
+      "route": "/onboarding (steps: /onboarding/child, /onboarding/sign-in, /onboarding/reward, /onboarding/done)",
+      "requirements": [
+        "L2-137",
+        "L2-138",
+        "L2-139",
+        "L2-140",
+        "L2-141",
+        "L2-142",
+        "L2-143"
+      ],
+      "states": [
+        "welcome",
+        "child-name",
+        "child-name-invalid",
+        "child-sign-in",
+        "child-sign-in-invalid",
+        "child-sign-in-taken",
+        "child-sign-in-submitting",
+        "failed",
+        "reward",
+        "reward-added",
+        "reward-invalid",
+        "reward-submitting",
+        "done",
+        "resumed",
+        "error"
+      ],
+      "not_applicable": {
+        "default": "The wizard opens on its first step, welcome.",
+        "loading": "The first step needs no data. A reload reads the household once before its step shows; that read takes one round trip and shows nothing in between.",
+        "empty": "A wizard has no collection to be empty."
       }
     },
     {
@@ -119,6 +176,27 @@
       }
     },
     {
+      "id": "verify-email",
+      "kind": "page",
+      "title": "Confirm your e-mail",
+      "route": "/verify-email?token=…",
+      "requirements": [
+        "L2-146",
+        "L2-147"
+      ],
+      "states": [
+        "verifying",
+        "success",
+        "error",
+        "error-signed-out"
+      ],
+      "not_applicable": {
+        "default": "The page has no resting state: it confirms the token as it opens, then shows success or error.",
+        "loading": "verifying is this page's loading state.",
+        "empty": "A single message; there is no collection to be empty."
+      }
+    },
+    {
       "id": "shelf",
       "kind": "page",
       "title": "My shelf",
@@ -140,7 +218,8 @@
         "goal-reached",
         "goal-error",
         "push-offer",
-        "push-on"
+        "push-on",
+        "streak-healed"
       ],
       "not_applicable": {},
       "requirements": [
@@ -155,7 +234,8 @@
         "L2-102",
         "L2-108",
         "L2-121",
-        "L2-123"
+        "L2-123",
+        "L2-162"
       ]
     },
     {
@@ -290,7 +370,9 @@
         "error",
         "long",
         "goal-reached",
-        "streak-reached"
+        "streak-reached",
+        "heal-available",
+        "heal-used"
       ],
       "not_applicable": {},
       "requirements": [
@@ -298,7 +380,8 @@
         "L2-089",
         "L2-098",
         "L2-103",
-        "L2-118"
+        "L2-118",
+        "L2-161"
       ]
     },
     {
@@ -396,7 +479,9 @@
         "notifications-on",
         "notifications-events-off",
         "notifications-blocked",
-        "notifications-unsupported"
+        "notifications-unsupported",
+        "healing-empty",
+        "healing-set"
       ],
       "not_applicable": {
         "empty": "Settings always have values; there is no empty collection."
@@ -415,7 +500,8 @@
         "L2-108",
         "L2-121",
         "L2-122",
-        "L2-124"
+        "L2-124",
+        "L2-160"
       ]
     },
     {
@@ -529,6 +615,23 @@
       "opens_from": "settings",
       "requirements": [
         "L2-100"
+      ],
+      "states": [
+        "default",
+        "edit",
+        "invalid",
+        "busy",
+        "failed"
+      ],
+      "not_applicable": {}
+    },
+    {
+      "id": "edit-healing-activity",
+      "kind": "dialog",
+      "title": "Healing activity",
+      "opens_from": "settings",
+      "requirements": [
+        "L2-160"
       ],
       "states": [
         "default",
@@ -724,9 +827,13 @@
         "warning",
         "danger",
         "with-action",
-        "stacked"
+        "stacked",
+        "healing-set",
+        "healing-removed",
+        "healed"
       ],
-      "not_applicable": {}
+      "not_applicable": {},
+      "requirements": []
     },
     {
       "id": "banner",
@@ -738,7 +845,11 @@
         "success",
         "warning",
         "danger",
-        "persistent"
+        "persistent",
+        "verify-email",
+        "verify-email-sent",
+        "verify-email-limited",
+        "verify-email-failed"
       ],
       "not_applicable": {}
     },
@@ -786,6 +897,30 @@
         "L2-125",
         "L2-126",
         "L2-127"
+      ]
+    },
+    {
+      "id": "email",
+      "kind": "notification",
+      "title": "E-mail",
+      "opens_from": "sign-up",
+      "states": [
+        "verify-email",
+        "reset-password",
+        "invite"
+      ],
+      "not_applicable": {
+        "info": "Each e-mail is one kind of message; its tone is carried by its copy.",
+        "success": "Not a success/failure message.",
+        "warning": "Not a success/failure message.",
+        "danger": "Shelfie never e-mails an error; failures stay in the app."
+      },
+      "requirements": [
+        "L2-004",
+        "L2-034",
+        "L2-144",
+        "L2-145",
+        "L2-151"
       ]
     }
   ]
