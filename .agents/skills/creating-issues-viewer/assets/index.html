@@ -1,0 +1,1011 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="color-scheme" content="dark light">
+  <title>Tutti Issues</title>
+  <!-- Relative paths work both over HTTP (served at "/") and from disk (local folder mode). -->
+  <!-- Tutti (Magic Patterns) design system: tokens only; the viewer's components are its own BEM blocks below. -->
+  <link rel="stylesheet" href="../../docs/design-system/tokens/tokens.css">
+  <script>
+    // Apply a saved theme before first paint. With none saved, tokens.css follows the OS (dark by default).
+    try {
+      const saved = localStorage.getItem('tutti-issues-theme');
+      if (saved === 'dark' || saved === 'light') document.documentElement.setAttribute('data-theme', saved);
+    } catch { /* storage unavailable */ }
+  </script>
+  <style>
+    /* ---------------------------------------------------------------------
+       Base
+       --------------------------------------------------------------------- */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { height: 100%; }
+    [hidden] { display: none !important; }
+    body {
+      margin: 0;
+      font-family: var(--font-family-sans);
+      font-size: var(--font-size-sm);
+      line-height: var(--line-height-normal);
+      color: var(--color-fg-default);
+      background: var(--color-bg-canvas);
+      -webkit-font-smoothing: antialiased;
+    }
+    :focus-visible { outline: 2px solid var(--color-focus-ring); outline-offset: 2px; }
+    .visually-hidden {
+      position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+      overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+    }
+
+    /* ---------------------------------------------------------------------
+       App shell: header over a rail and a document pane, separated by
+       1px lines (a 1px gap over the line colour, as in Magic Patterns).
+       --------------------------------------------------------------------- */
+    .app {
+      display: grid;
+      grid-template-columns: minmax(18rem, 24rem) 1fr;
+      grid-template-rows: var(--layout-topbar-height) minmax(0, 1fr);
+      gap: 1px;
+      height: 100vh;
+      background: var(--color-border-default);
+    }
+
+    .app-header {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-4);
+      padding: 0 var(--space-4);
+      background: var(--color-bg-surface);
+    }
+    .app-header__brand { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
+    .app-header__divider { width: 1px; height: 1.25rem; background: var(--color-border-default); }
+    .app-header__title { margin: 0; font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); }
+    .app-header__actions { display: flex; align-items: center; gap: var(--space-2); }
+
+    .lockup { display: block; height: 1.375rem; width: auto; }
+    .lockup__ring, .lockup__stroke { fill: none; stroke: var(--color-brand-ink); }
+    .lockup__node { fill: var(--color-brand); stroke: var(--color-bg-surface); }
+    .lockup__dot { fill: var(--color-brand); }
+
+    /* ---------------------------------------------------------------------
+       Buttons, inputs, segmented control, checkbox
+       --------------------------------------------------------------------- */
+    .button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-2);
+      height: 2.25rem;
+      padding: 0 var(--space-3);
+      font: inherit;
+      font-size: var(--font-size-sm);
+      font-weight: var(--font-weight-medium);
+      color: var(--color-fg-default);
+      background: var(--color-bg-surface);
+      border: 1px solid var(--color-border-default);
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color var(--duration-fast) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard);
+    }
+    .button:hover { background: var(--color-bg-subtle); border-color: var(--color-border-strong); }
+    .button--ghost { background: transparent; border-color: transparent; color: var(--color-fg-muted); }
+    .button--ghost:hover { background: var(--color-bg-subtle); border-color: transparent; color: var(--color-fg-default); }
+    .button--primary { color: var(--color-fg-on-accent); background: var(--color-accent); border-color: var(--color-accent); }
+    .button--primary:hover { background: var(--color-accent-hover); border-color: var(--color-accent-hover); }
+    .button--icon { width: 2.25rem; padding: 0; }
+    .button--icon svg { width: 1rem; height: 1rem; }
+    .button:has(input:focus-visible) { outline: 2px solid var(--color-focus-ring); outline-offset: 2px; }
+
+    .search {
+      width: 100%;
+      height: 2rem;
+      padding: 0 var(--space-3);
+      font: inherit;
+      font-size: var(--font-size-sm);
+      color: var(--color-fg-default);
+      background: var(--color-bg-canvas);
+      border: 1px solid var(--color-border-default);
+      border-radius: var(--radius-md);
+      transition: border-color var(--duration-fast) var(--ease-standard);
+    }
+    .search::placeholder { color: var(--color-fg-subtle); }
+    .search:hover { border-color: var(--color-border-strong); }
+    .search:focus-visible { outline-offset: 0; border-color: var(--color-focus-ring); }
+
+    .segmented {
+      display: inline-flex;
+      gap: var(--space-0-5);
+      padding: var(--space-0-5);
+      background: var(--color-bg-subtle);
+      border-radius: var(--radius-md);
+    }
+    .segmented__option {
+      height: 1.75rem;
+      padding: 0 var(--space-3);
+      font: inherit;
+      font-size: var(--font-size-xs);
+      font-weight: var(--font-weight-medium);
+      color: var(--color-fg-muted);
+      background: transparent;
+      border: 0;
+      border-radius: var(--radius-sm-md);
+      cursor: pointer;
+      transition: background-color var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard);
+    }
+    .segmented__option:hover { color: var(--color-fg-default); }
+    .segmented__option[aria-pressed="true"] { color: var(--color-fg-default); background: var(--color-bg-surface); box-shadow: var(--shadow-1); }
+
+    .checkbox { display: inline-flex; align-items: center; gap: var(--space-2); font-size: var(--font-size-xs); color: var(--color-fg-muted); cursor: pointer; }
+    .checkbox__input { width: 0.875rem; height: 0.875rem; margin: 0; accent-color: var(--color-accent); }
+
+    /* ---------------------------------------------------------------------
+       Rail: search, filters, progress and the issue list
+       --------------------------------------------------------------------- */
+    .rail { display: flex; flex-direction: column; min-height: 0; background: var(--color-bg-surface); }
+    .rail__head { display: grid; gap: var(--space-3); padding: var(--space-4); border-bottom: 1px solid var(--color-border-default); }
+    .rail__controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
+    .rail__foot {
+      display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-2);
+      padding: var(--space-3) var(--space-4);
+      font-family: var(--font-family-mono); font-size: var(--font-size-xs); color: var(--color-fg-subtle);
+      border-top: 1px solid var(--color-border-default);
+    }
+
+    .stats { display: grid; gap: var(--space-2); }
+    .stats__row { display: flex; justify-content: space-between; gap: var(--space-2); font-size: var(--font-size-xs); color: var(--color-fg-muted); }
+    .stats__value { font-family: var(--font-family-mono); font-weight: var(--font-weight-medium); color: var(--color-fg-default); font-variant-numeric: tabular-nums; }
+
+    .meter { height: 0.375rem; overflow: hidden; background: var(--color-bg-subtle); border-radius: var(--radius-full); }
+    .meter__fill { height: 100%; background: var(--color-brand); border-radius: var(--radius-full); transition: width var(--duration-deliberate) var(--ease-standard); }
+    .meter--complete .meter__fill { background: var(--color-success-solid); }
+
+    .issue-list { flex: 1; margin: 0; padding: var(--space-2); overflow-y: auto; list-style: none; }
+    .issue-list__item + .issue-list__item { margin-top: var(--space-0-5); }
+    .issue-list__empty { padding: var(--space-12) var(--space-6); text-align: center; color: var(--color-fg-muted); }
+
+    .issue-row {
+      display: grid;
+      gap: var(--space-1);
+      width: 100%;
+      padding: var(--space-2) var(--space-3);
+      font: inherit;
+      text-align: left;
+      color: inherit;
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      transition: background-color var(--duration-fast) var(--ease-standard);
+    }
+    .issue-row:hover { background: var(--color-bg-subtle); }
+    .issue-row[aria-current="true"] { background: var(--color-bg-subtle); border-color: var(--color-border-default); box-shadow: inset 2px 0 0 var(--color-brand); }
+    .issue-row__title { display: flex; align-items: baseline; gap: var(--space-2); font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); }
+    .issue-row__number { flex: none; font-family: var(--font-family-mono); font-size: var(--font-size-xs); color: var(--color-fg-subtle); font-variant-numeric: tabular-nums; }
+    .issue-row--completed .issue-row__name { color: var(--color-fg-muted); }
+    .issue-row__meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+    .issue-row__fact { font-family: var(--font-family-mono); font-size: var(--font-size-xs); color: var(--color-fg-subtle); font-variant-numeric: tabular-nums; }
+
+    /* Status label: a dot and a mono label, coloured by status. */
+    .status { display: inline-flex; align-items: center; gap: var(--space-1); font-family: var(--font-family-mono); font-size: var(--font-size-xs); color: var(--color-fg-muted); }
+    .status__dot { width: 0.5rem; height: 0.5rem; flex: none; background: var(--color-fg-subtle); border-radius: var(--radius-full); }
+    .status--open .status__dot { background: transparent; box-shadow: inset 0 0 0 1.5px var(--color-fg-muted); }
+    .status--in-progress { color: var(--color-fg-accent); }
+    .status--in-progress .status__dot { background: var(--color-brand); }
+    .status--completed { color: var(--color-success-fg); }
+    .status--completed .status__dot { background: var(--color-success-icon); }
+    .status--overview { color: var(--color-fg-subtle); }
+    .status--overview .status__dot { background: var(--color-fg-subtle); }
+
+    /* Tag: small mono label for epic, journey and effort. */
+    .tag {
+      display: inline-flex; align-items: center; height: 1.125rem; padding: 0 var(--space-1);
+      font-family: var(--font-family-mono); font-size: var(--font-size-xs); line-height: 1;
+      color: var(--color-fg-muted); background: var(--color-bg-subtle); border-radius: var(--radius-sm);
+    }
+    .tag--epic { color: var(--color-warning-fg); background: var(--color-warning-bg); }
+
+    /* ---------------------------------------------------------------------
+       Document pane
+       --------------------------------------------------------------------- */
+    .pane { min-width: 0; overflow-y: auto; background: var(--color-bg-canvas); }
+    .toolbar {
+      position: sticky; top: 0; z-index: var(--z-raised);
+      display: flex; align-items: center; justify-content: space-between; gap: var(--space-3);
+      min-height: 3rem; padding: var(--space-2) var(--space-6);
+      background: var(--color-bg-canvas);
+      border-bottom: 1px solid var(--color-border-default);
+    }
+    .toolbar__group { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
+    .toolbar__path { overflow: hidden; font-family: var(--font-family-mono); font-size: var(--font-size-xs); color: var(--color-fg-muted); text-overflow: ellipsis; white-space: nowrap; }
+
+    .document { max-width: 56rem; margin: 0 auto; padding: var(--space-6); }
+    .document__card {
+      padding: var(--space-6) var(--space-8);
+      background: var(--color-bg-surface);
+      border: 1px solid var(--color-border-default);
+      border-radius: var(--radius-lg);
+    }
+    .document__empty { padding: var(--space-12) var(--space-6); text-align: center; color: var(--color-fg-muted); }
+
+    .notice {
+      padding: var(--space-3) var(--space-4);
+      color: var(--color-fg-default);
+      background: var(--color-info-bg);
+      border: 1px solid var(--color-info-border);
+      border-radius: var(--radius-md);
+    }
+    .notice--danger { color: var(--color-danger-fg); background: var(--color-danger-bg); border-color: var(--color-danger-border); }
+    .notice code { font-family: var(--font-family-mono); font-size: 0.875em; }
+
+    .local-picker { display: grid; justify-items: start; gap: var(--space-4); }
+
+    /* ---------------------------------------------------------------------
+       Rendered Markdown (descendants are generated HTML elements)
+       --------------------------------------------------------------------- */
+    .markdown { font-size: var(--font-size-md); line-height: var(--line-height-relaxed); overflow-wrap: anywhere; }
+    .markdown > :first-child { margin-top: 0; }
+    .markdown h1, .markdown h2, .markdown h3, .markdown h4, .markdown h5, .markdown h6 {
+      margin: 1.6em 0 0.6em; line-height: var(--line-height-snug); font-weight: var(--font-weight-semibold); letter-spacing: var(--letter-spacing-tight);
+    }
+    .markdown h1 { font-size: var(--font-size-3xl); line-height: var(--line-height-tight); }
+    .markdown h2 { padding-bottom: 0.3em; font-size: var(--font-size-xl); border-bottom: 1px solid var(--color-border-default); }
+    .markdown h3 { font-size: var(--font-size-lg); }
+    .markdown a { color: var(--color-fg-link); text-underline-offset: 2px; }
+    .markdown a:hover { color: var(--color-fg-link-hover); }
+    .markdown a[data-doc-link] { text-decoration-style: dotted; }
+    .markdown strong { font-weight: var(--font-weight-semibold); }
+    .markdown code { padding: 0.1em 0.35em; font-family: var(--font-family-mono); font-size: 0.85em; background: var(--color-bg-subtle); border-radius: var(--radius-sm); }
+    .markdown pre { padding: var(--space-4); overflow-x: auto; background: var(--color-bg-surface-sunken); border: 1px solid var(--color-border-default); border-radius: var(--radius-md); }
+    .markdown pre code { padding: 0; font-size: var(--font-size-xs); background: none; }
+    .markdown blockquote { margin: 1em 0; padding: 0 var(--space-4); color: var(--color-fg-muted); border-left: 2px solid var(--color-border-strong); }
+    .markdown table { display: block; width: 100%; margin: 1em 0; overflow-x: auto; font-size: var(--font-size-sm); border-collapse: collapse; }
+    .markdown th, .markdown td { padding: var(--space-2) var(--space-3); text-align: left; vertical-align: top; border: 1px solid var(--color-border-default); }
+    .markdown th { font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); color: var(--color-fg-muted); background: var(--color-bg-subtle); }
+    .markdown ul, .markdown ol { padding-left: 1.5em; }
+    .markdown hr { margin: 2em 0; border: 0; border-top: 1px solid var(--color-border-default); }
+    .markdown__task { margin-left: -1.5em; list-style: none; }
+    .markdown__task input { margin-right: 0.5em; vertical-align: middle; accent-color: var(--color-success-solid); }
+    .raw { margin: 0; font-family: var(--font-family-mono); font-size: var(--font-size-xs); line-height: 1.6; white-space: pre-wrap; }
+
+    @media (max-width: 47.99rem) {
+      .app { grid-template-columns: 1fr; grid-template-rows: var(--layout-topbar-height) auto auto; height: auto; min-height: 100vh; }
+      .rail { max-height: 60vh; }
+      .document { padding: var(--space-3); }
+      .document__card { padding: var(--space-4); }
+      .toolbar { padding: var(--space-2) var(--space-3); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition: none !important; animation: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="app-header">
+      <div class="app-header__brand">
+        <svg class="lockup" viewBox="0 0 290 76" role="img" aria-label="tutti">
+          <svg x="0" y="2" width="72" height="72" viewBox="0 0 64 64">
+            <circle class="lockup__ring" cx="32" cy="32" r="20" stroke-width="5"/>
+            <circle class="lockup__node" cx="32" cy="12" r="7.5" stroke-width="3"/>
+            <circle class="lockup__node" cx="51.0211" cy="25.8197" r="7.5" stroke-width="3"/>
+            <circle class="lockup__node" cx="43.7557" cy="48.1803" r="7.5" stroke-width="3"/>
+            <circle class="lockup__node" cx="20.2443" cy="48.1803" r="7.5" stroke-width="3"/>
+            <circle class="lockup__node" cx="12.9789" cy="25.8197" r="7.5" stroke-width="3"/>
+          </svg>
+          <svg x="96" y="0" width="194" height="76" viewBox="-4 12 186 76">
+            <g class="lockup__stroke" stroke-width="10" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M10 22 V64 A16 16 0 0 0 26 80"/>
+              <path d="M2 40 H26"/>
+              <path d="M44 40 V60 A18 18 0 0 0 80 60"/>
+              <path d="M80 40 V80"/>
+              <path d="M102 22 V64 A16 16 0 0 0 118 80"/>
+              <path d="M136 22 V64 A16 16 0 0 0 152 80"/>
+              <path d="M94 40 H152"/>
+              <path d="M172 40 V80"/>
+            </g>
+            <circle class="lockup__dot" cx="172" cy="23" r="7"/>
+          </svg>
+        </svg>
+        <span class="app-header__divider" aria-hidden="true"></span>
+        <h1 class="app-header__title">Issues</h1>
+      </div>
+      <div class="app-header__actions">
+        <button type="button" class="button button--ghost button--icon" id="theme-toggle" aria-label="Switch to light theme" title="Toggle theme (t)">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 1.5a6.5 6.5 0 0 1 0 13z" fill="currentColor"/></svg>
+        </button>
+      </div>
+    </header>
+    <aside class="rail" aria-label="Issues">
+      <div class="rail__head">
+        <label class="visually-hidden" for="search">Search issues</label>
+        <input id="search" class="search" type="search" placeholder="Search issues  ( / )" autocomplete="off">
+        <div class="rail__controls">
+          <div class="segmented" role="group" aria-label="Filter by status" id="status-filter">
+            <button type="button" class="segmented__option" data-filter="all" aria-pressed="true">All</button>
+            <button type="button" class="segmented__option" data-filter="open" aria-pressed="false">Open</button>
+            <button type="button" class="segmented__option" data-filter="completed" aria-pressed="false">Completed</button>
+          </div>
+          <label class="checkbox"><input type="checkbox" class="checkbox__input" id="hide-epics"> Hide epics</label>
+        </div>
+        <div class="stats" id="stats" aria-live="polite"></div>
+      </div>
+      <ul class="issue-list" id="issue-list"></ul>
+      <div class="rail__foot">
+        <span id="deployed-at">—</span>
+        <span id="mode-label"></span>
+      </div>
+    </aside>
+    <main class="pane" id="main">
+      <div class="toolbar">
+        <div class="toolbar__group">
+          <button type="button" class="button" id="back-btn" hidden>← Back to issue</button>
+          <span class="toolbar__path" id="doc-path"></span>
+        </div>
+        <div class="toolbar__group">
+          <div class="segmented" role="group" aria-label="View">
+            <button type="button" class="segmented__option" id="view-rendered" aria-pressed="true">Rendered</button>
+            <button type="button" class="segmented__option" id="view-raw" aria-pressed="false">Raw</button>
+          </div>
+        </div>
+      </div>
+      <div class="document"><div class="document__card" id="viewer"><div class="document__empty">Loading issues…</div></div></div>
+    </main>
+  </div>
+
+  <template id="local-picker-template">
+    <div class="local-picker">
+      <div class="notice">The issues API is not reachable, so the viewer is running in <strong>local folder mode</strong>. Choose the repository folder (or its <code>docs/</code> folder) to read the Markdown files directly from disk.</div>
+      <label class="button button--primary">Choose folder…<input type="file" id="folder-input" webkitdirectory directory multiple hidden></label>
+    </div>
+  </template>
+
+  <script>
+  'use strict';
+
+  // ------------------------------------------------------------------------
+  // State
+  // ------------------------------------------------------------------------
+  const state = {
+    issues: [],
+    issuesDir: 'docs/issues',
+    deployedAt: null,
+    filter: 'all',
+    search: '',
+    hideEpics: false,
+    selectedFile: null,
+    externalDoc: null,   // { path, content }
+    showRaw: false,
+    localMode: false,
+    localFiles: new Map(), // docs-relative path ("docs/specs/L2.md") -> File
+  };
+
+  const $ = (id) => document.getElementById(id);
+
+  // ------------------------------------------------------------------------
+  // Helpers
+  // ------------------------------------------------------------------------
+  function escapeHtml(value) {
+    return String(value)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function slugify(text) {
+    return String(text).toLowerCase().replace(/<[^>]+>/g, '').replace(/[^\w\s-]/g, '').trim().replace(/\s+/g, '-');
+  }
+
+  /** Normalise "a/b/../c" into "a/c"; returns null when the path climbs above its root. */
+  function normalisePath(p) {
+    const out = [];
+    for (const part of p.split('/')) {
+      if (part === '' || part === '.') continue;
+      if (part === '..') { if (!out.length) return null; out.pop(); continue; }
+      out.push(part);
+    }
+    return out.join('/');
+  }
+
+  function dirname(p) {
+    const i = p.lastIndexOf('/');
+    return i === -1 ? '' : p.slice(0, i);
+  }
+
+  /** Resolve a Markdown link against the current document; returns "docs/…md" or null. */
+  function resolveDocLink(href, baseDir) {
+    const clean = href.split('#')[0].split('?')[0];
+    if (!/\.md$/i.test(clean)) return null;
+    const joined = clean.startsWith('/') ? clean.slice(1) : (baseDir ? baseDir + '/' : '') + clean;
+    let resolved;
+    try { resolved = normalisePath(decodeURI(joined)); } catch { return null; }
+    if (!resolved || !resolved.startsWith('docs/')) return null;
+    return resolved;
+  }
+
+  function formatDeployedAt(value) {
+    if (!value) return null;
+    const d = new Date(value);
+    if (Number.isNaN(d.getTime())) return value;
+    return d.toLocaleString(undefined, { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+  }
+
+  // ------------------------------------------------------------------------
+  // Markdown rendering
+  // ------------------------------------------------------------------------
+  let currentBaseDir = 'docs/issues';
+
+  function renderInline(text) {
+    const codeSpans = [];
+    let s = String(text).replace(/`([^`]+)`/g, (_, code) => {
+      codeSpans.push('<code>' + escapeHtml(code) + '</code>');
+      return '\u0000' + (codeSpans.length - 1) + '\u0000';
+    });
+    s = escapeHtml(s);
+    // Images render as links (the viewer never loads remote content).
+    s = s.replace(/!\[([^\]]*)\]\(([^)\s]+)(?:\s+&quot;[^&]*&quot;)?\)/g, (_, alt, href) => linkHtml(alt || href, href));
+    s = s.replace(/\[([^\]]+)\]\(([^)\s]+)(?:\s+&quot;[^&]*&quot;)?\)/g, (_, label, href) => linkHtml(label, href));
+    s = s.replace(/&lt;(https?:\/\/[^\s&]+)&gt;/g, (_, href) => linkHtml(href, href));
+    s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+    s = s.replace(/__([^_]+)__/g, '<strong>$1</strong>');
+    s = s.replace(/(^|[^*\w])\*([^*\s][^*]*)\*/g, '$1<em>$2</em>');
+    s = s.replace(/(^|[^_\w])_([^_\s][^_]*)_(?!\w)/g, '$1<em>$2</em>');
+    s = s.replace(/~~([^~]+)~~/g, '<del>$1</del>');
+    s = s.replace(/\u0000(\d+)\u0000/g, (_, i) => codeSpans[Number(i)]);
+    return s;
+  }
+
+  function linkHtml(labelHtml, rawHref) {
+    // rawHref is already HTML-escaped; unescape for resolution, escape again on output.
+    const href = rawHref.replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>');
+    if (/^https?:\/\//i.test(href) || /^mailto:/i.test(href)) {
+      return '<a href="' + escapeHtml(href) + '" target="_blank" rel="noopener noreferrer">' + labelHtml + '</a>';
+    }
+    if (href.startsWith('#')) {
+      return '<a href="#" data-anchor="' + escapeHtml(href.slice(1)) + '">' + labelHtml + '</a>';
+    }
+    if (/^[a-z][a-z0-9+.-]*:/i.test(href)) return labelHtml; // drop other schemes (javascript:, data:, …)
+    const doc = resolveDocLink(href, currentBaseDir);
+    if (doc) {
+      const anchor = href.includes('#') ? href.slice(href.indexOf('#') + 1) : '';
+      return '<a href="#/doc/' + escapeHtml(encodeURI(doc)) + '" data-doc-link="' + escapeHtml(doc) + '"' +
+        (anchor ? ' data-anchor="' + escapeHtml(anchor) + '"' : '') + '>' + labelHtml + '</a>';
+    }
+    return '<span title="' + escapeHtml(href) + '">' + labelHtml + '</span>';
+  }
+
+  function splitRow(line) {
+    let s = line.trim();
+    if (s.startsWith('|')) s = s.slice(1);
+    if (s.endsWith('|') && !s.endsWith('\\|')) s = s.slice(0, -1);
+    const cells = [];
+    let cur = '';
+    let inCode = false;
+    for (let i = 0; i < s.length; i++) {
+      const c = s[i];
+      if (c === '\\' && s[i + 1] === '|') { cur += '|'; i++; continue; }
+      if (c === '`') inCode = !inCode;
+      if (c === '|' && !inCode) { cells.push(cur.trim()); cur = ''; continue; }
+      cur += c;
+    }
+    cells.push(cur.trim());
+    return cells;
+  }
+
+  const isTableDivider = (line) => /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/.test(line);
+  const listItemRe = /^(\s*)([-*+]|\d+[.)])\s+(.*)$/;
+
+  /**
+   * Render Markdown into safe HTML. Supports headings, paragraphs, emphasis,
+   * inline code, fenced code blocks, block quotes, ordered and unordered (nested)
+   * lists, task checkboxes, GFM tables, horizontal rules and links. Links to .md
+   * files inside docs/ become internal document links.
+   */
+  function renderMarkdown(md, baseDir) {
+    currentBaseDir = baseDir || 'docs/issues';
+    const lines = String(md).replace(/\r\n?/g, '\n').split('\n');
+    const html = [];
+    const usedIds = new Map();
+    let i = 0;
+
+    const headingId = (text) => {
+      const base = slugify(text) || 'section';
+      const n = usedIds.get(base) || 0;
+      usedIds.set(base, n + 1);
+      return n ? base + '-' + n : base;
+    };
+
+    while (i < lines.length) {
+      const line = lines[i];
+
+      if (/^\s*$/.test(line)) { i++; continue; }
+
+      const fence = /^\s*(```+|~~~+)\s*([\w+-]*)/.exec(line);
+      if (fence) {
+        const marker = fence[1];
+        const body = [];
+        i++;
+        while (i < lines.length && !lines[i].trim().startsWith(marker)) body.push(lines[i++]);
+        i++;
+        const lang = fence[2] ? ' class="language-' + escapeHtml(fence[2]) + '"' : '';
+        html.push('<pre><code' + lang + '>' + escapeHtml(body.join('\n')) + '</code></pre>');
+        continue;
+      }
+
+      const heading = /^(#{1,6})\s+(.+?)\s*#*\s*$/.exec(line);
+      if (heading) {
+        const level = heading[1].length;
+        const inner = renderInline(heading[2]);
+        html.push('<h' + level + ' id="' + escapeHtml(headingId(heading[2])) + '">' + inner + '</h' + level + '>');
+        i++;
+        continue;
+      }
+
+      if (/^\s{0,3}([-*_])(\s*\1){2,}\s*$/.test(line)) { html.push('<hr>'); i++; continue; }
+
+      if (/^\s*>/.test(line)) {
+        const body = [];
+        while (i < lines.length && /^\s*>/.test(lines[i])) body.push(lines[i++].replace(/^\s*>\s?/, ''));
+        html.push('<blockquote>' + renderMarkdown(body.join('\n'), currentBaseDir) + '</blockquote>');
+        continue;
+      }
+
+      if (line.includes('|') && i + 1 < lines.length && isTableDivider(lines[i + 1])) {
+        const header = splitRow(line);
+        const aligns = splitRow(lines[i + 1]).map((c) => (/^:-+:$/.test(c) ? 'center' : /-:$/.test(c) ? 'right' : ''));
+        i += 2;
+        const rows = [];
+        while (i < lines.length && lines[i].includes('|') && lines[i].trim() !== '') rows.push(splitRow(lines[i++]));
+        const cell = (tag, text, idx) => '<' + tag + (aligns[idx] ? ' style="text-align:' + aligns[idx] + '"' : '') + '>' + renderInline(text) + '</' + tag + '>';
+        html.push('<table><thead><tr>' + header.map((h, idx) => cell('th', h, idx)).join('') + '</tr></thead><tbody>' +
+          rows.map((r) => '<tr>' + header.map((_, idx) => cell('td', r[idx] || '', idx)).join('') + '</tr>').join('') +
+          '</tbody></table>');
+        continue;
+      }
+
+      if (listItemRe.test(line)) {
+        const block = [];
+        while (i < lines.length && (listItemRe.test(lines[i]) || (/^\s+\S/.test(lines[i]) && block.length) || (/^\s*$/.test(lines[i]) && i + 1 < lines.length && (listItemRe.test(lines[i + 1]) || /^\s+\S/.test(lines[i + 1]))))) {
+          block.push(lines[i++]);
+        }
+        html.push(renderList(block));
+        continue;
+      }
+
+      const para = [];
+      while (i < lines.length && !/^\s*$/.test(lines[i]) && !/^(#{1,6})\s/.test(lines[i]) && !/^\s*(```|~~~)/.test(lines[i]) && !/^\s*>/.test(lines[i]) && !listItemRe.test(lines[i]) &&
+        !(lines[i].includes('|') && i + 1 < lines.length && isTableDivider(lines[i + 1]))) {
+        para.push(lines[i++]);
+      }
+      html.push('<p>' + para.map(renderInline).join('\n') + '</p>');
+    }
+    return html.join('\n');
+  }
+
+  function renderList(block) {
+    // Build a tree from indentation, then emit HTML. Each list level records
+    // the indentation of its items; a deeper item opens a sub-list under the
+    // previous item, a shallower one closes levels until it fits.
+    const root = { indent: null, items: [], ordered: false };
+    const stack = [root];
+    let lastItem = null;
+    for (const raw of block) {
+      if (/^\s*$/.test(raw)) continue;
+      const m = listItemRe.exec(raw);
+      if (!m) {
+        if (lastItem) lastItem.text += ' ' + raw.trim();
+        continue;
+      }
+      const indent = m[1].replace(/\t/g, '    ').length;
+      const ordered = /\d/.test(m[2]);
+      while (stack.length > 1 && indent < stack[stack.length - 1].indent) stack.pop();
+      let level = stack[stack.length - 1];
+      if (level.indent === null) {
+        level.indent = indent;
+        level.ordered = ordered;
+      } else if (indent > level.indent && lastItem) {
+        const sub = { indent, items: [], ordered };
+        lastItem.children.push(sub);
+        stack.push(sub);
+        level = sub;
+      }
+      const item = { text: m[3], children: [] };
+      level.items.push(item);
+      lastItem = item;
+    }
+    const emit = (list) => {
+      const tag = list.ordered ? 'ol' : 'ul';
+      return '<' + tag + '>' + list.items.map((item) => {
+        const task = /^\[([ xX])\]\s+(.*)$/.exec(item.text);
+        const body = task
+          ? '<input type="checkbox" disabled' + (task[1] === ' ' ? '' : ' checked') + ' aria-label="' + (task[1] === ' ' ? 'Not done' : 'Done') + '">' + renderInline(task[2])
+          : renderInline(item.text);
+        return '<li' + (task ? ' class="markdown__task"' : '') + '>' + body + item.children.map(emit).join('') + '</li>';
+      }).join('') + '</' + tag + '>';
+    };
+    return emit(root);
+  }
+
+  // ------------------------------------------------------------------------
+  // Local folder mode parser (mirrors parseIssueMeta in issues-viewer-handler.mjs)
+  // ------------------------------------------------------------------------
+  function parseClientIssue(filename, content) {
+    const text = String(content || '').replace(/\r\n?/g, '\n');
+    const numberMatch = /^(\d+)[-_ ]/.exec(filename);
+    const number = numberMatch ? numberMatch[1] : null;
+    const isReadme = filename.toLowerCase() === 'readme.md';
+    let title = filename.replace(/\.md$/i, '');
+    let inFence = false, metaLine = '', checkedCount = 0, uncheckedCount = 0, titleFound = false;
+    for (const line of text.split('\n')) {
+      if (/^\s*(```|~~~)/.test(line)) { inFence = !inFence; continue; }
+      if (inFence) continue;
+      if (!titleFound) {
+        const h = /^#\s+(.+?)\s*#*\s*$/.exec(line);
+        if (h) { title = h[1]; titleFound = true; continue; }
+      }
+      if (!metaLine && /\*\*Status:\*\*/i.test(line)) metaLine = line.replace(/^\s*>\s?/, '').trim();
+      const cb = /^\s*(?:[-*+]|\d+\.)\s+\[([ xX])\]\s/.exec(line);
+      if (cb) { if (cb[1] === ' ') uncheckedCount++; else checkedCount++; }
+    }
+    if (number) title = title.replace(new RegExp('^0*' + Number(number) + '\\s*[—–:.-]\\s*'), '');
+    const field = (name) => {
+      const m = new RegExp('\\*\\*' + name + ':\\*\\*\\s*([^·|*]+)', 'i').exec(metaLine);
+      return m ? m[1].trim() : null;
+    };
+    const statusText = (field('Status') || '').toLowerCase();
+    const typeText = (field('Type') || '').toLowerCase();
+    const journeyText = field('Journey');
+    const effortText = field('Effort');
+    const status = isReadme || !number ? 'overview' : /^(completed?|done|closed)\b/.test(statusText) ? 'completed' : 'open';
+    const isTracking = !isReadme && (/\b(epic|tracking)\b/.test(typeText) || /^\s*epic\b/i.test(title));
+    const effortNum = effortText ? /(\d+(?:\.\d+)?)/.exec(effortText) : null;
+    const journey = journeyText && !/^(n\/?a|none|-+)$/i.test(journeyText) ? journeyText : null;
+    return {
+      filename, number, title, status, isTracking, isReadme,
+      effortDays: effortNum ? Number(effortNum[1]) : null,
+      journey, checkedCount, uncheckedCount, totalChecks: checkedCount + uncheckedCount,
+      metaLine, content: text,
+    };
+  }
+
+  function compareIssues(a, b) {
+    if (a.isReadme !== b.isReadme) return a.isReadme ? -1 : 1;
+    if (a.number && b.number) return Number(a.number) - Number(b.number) || a.filename.localeCompare(b.filename);
+    if (a.number) return -1;
+    if (b.number) return 1;
+    return a.filename.localeCompare(b.filename);
+  }
+
+  // ------------------------------------------------------------------------
+  // Data loading
+  // ------------------------------------------------------------------------
+  async function loadIssues() {
+    try {
+      if (location.protocol === 'file:') throw new Error('file protocol');
+      const res = await fetch('/api/issues', { cache: 'no-store', headers: { Accept: 'application/json' } });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+      state.issues = data.issues || [];
+      state.issuesDir = data.issuesDir || 'docs/issues';
+      state.deployedAt = data.deployedAt || null;
+      state.localMode = false;
+    } catch {
+      state.localMode = true;
+      state.issues = [];
+    }
+    applyHash();
+    renderViewer();
+  }
+
+  async function loadLocalFolder(fileList) {
+    state.localFiles.clear();
+    const issues = [];
+    for (const file of fileList) {
+      if (!/\.md$/i.test(file.name)) continue;
+      const rel = file.webkitRelativePath || file.name;
+      const idx = rel.indexOf('docs/');
+      const docsRel = idx === -1 ? 'docs/' + rel.split('/').slice(1).join('/') : rel.slice(idx);
+      state.localFiles.set(docsRel, file);
+      if (dirname(docsRel) === 'docs/issues' && file.name !== 'TEMPLATE.md') {
+        issues.push(parseClientIssue(file.name, await file.text()));
+      }
+    }
+    state.issues = issues.sort(compareIssues);
+    state.deployedAt = null;
+    applyHash();
+    renderViewer();
+  }
+
+  async function openDoc(docPath, anchor) {
+    try {
+      let doc;
+      if (state.localMode) {
+        const file = state.localFiles.get(docPath);
+        if (!file) throw new Error('not in the selected folder');
+        doc = { path: docPath, content: await file.text() };
+      } else {
+        const res = await fetch('/api/doc?path=' + encodeURIComponent(docPath), { cache: 'no-store' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        doc = await res.json();
+      }
+      state.externalDoc = doc;
+      setHash('#/doc/' + encodeURI(doc.path));
+    } catch (err) {
+      state.externalDoc = { path: docPath, content: null, error: String(err.message || err) };
+    }
+    renderViewer();
+    if (anchor) scrollToAnchor(anchor);
+    else $('main').scrollTop = 0;
+  }
+
+  function selectIssue(filename) {
+    state.selectedFile = filename;
+    state.externalDoc = null;
+    setHash('#/issue/' + encodeURIComponent(filename));
+    renderViewer();
+    $('main').scrollTop = 0;
+  }
+
+  // ------------------------------------------------------------------------
+  // Routing (#/issue/<file>, #/doc/<docs-path>)
+  // ------------------------------------------------------------------------
+  let suppressHash = false;
+  function setHash(hash) {
+    if (location.hash === hash) return;
+    suppressHash = true;
+    history.replaceState(null, '', hash);
+    suppressHash = false;
+  }
+
+  function applyHash() {
+    const issueMatch = /^#\/issue\/(.+)$/.exec(location.hash);
+    const docMatch = /^#\/doc\/(.+)$/.exec(location.hash);
+    if (issueMatch) {
+      const name = decodeURIComponent(issueMatch[1]);
+      if (state.issues.some((x) => x.filename === name)) { state.selectedFile = name; state.externalDoc = null; }
+    } else if (docMatch && !state.externalDoc) {
+      openDoc(decodeURI(docMatch[1]));
+    }
+    if (!state.selectedFile || !state.issues.some((x) => x.filename === state.selectedFile)) {
+      const first = getFilteredIssues()[0] || state.issues[0];
+      state.selectedFile = first ? first.filename : null;
+    }
+  }
+
+  window.addEventListener('hashchange', () => { if (!suppressHash) { state.externalDoc = null; applyHash(); renderViewer(); } });
+
+  // ------------------------------------------------------------------------
+  // Filtering & stats
+  // ------------------------------------------------------------------------
+  function getFilteredIssues() {
+    const q = state.search.trim().toLowerCase();
+    return state.issues.filter((issue) => {
+      if (state.filter !== 'all' && issue.status !== state.filter) return false;
+      if (state.hideEpics && issue.isTracking) return false;
+      if (q) {
+        const hay = [issue.number, issue.title, issue.filename, issue.journey, issue.content].join('\n').toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }
+
+  function renderStats() {
+    // A slice is any numbered issue that is not an epic (tracking) issue.
+    const slices = state.issues.filter((x) => x.status !== 'overview' && !x.isTracking);
+    const done = slices.filter((x) => x.status === 'completed');
+    const pct = slices.length ? Math.round((done.length / slices.length) * 100) : 0;
+    const effortTotal = slices.reduce((n, x) => n + (x.effortDays || 0), 0);
+    const effortDone = done.reduce((n, x) => n + (x.effortDays || 0), 0);
+    const checks = slices.reduce((n, x) => n + x.totalChecks, 0);
+    const checked = slices.reduce((n, x) => n + x.checkedCount, 0);
+    const epics = state.issues.filter((x) => x.isTracking).length;
+    const fmt = (n) => (Math.round(n * 10) / 10).toString();
+    const row = (label, value) => '<div class="stats__row"><span>' + label + '</span><strong class="stats__value">' + value + '</strong></div>';
+    $('stats').innerHTML =
+      row('Slices complete', done.length + ' / ' + slices.length + ' (' + pct + '%)') +
+      '<div class="meter' + (pct === 100 ? ' meter--complete' : '') + '" role="progressbar" aria-label="Slice completion" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '"><div class="meter__fill" style="width:' + pct + '%"></div></div>' +
+      row('Effort done', fmt(effortDone) + ' / ' + fmt(effortTotal) + ' days') +
+      row('Checklist', checked + ' / ' + checks) +
+      (epics ? row('Epics', epics) : '');
+  }
+
+  /**
+   * Display status for the status label. The data model only has open, completed
+   * and overview; an open issue reads as "In progress" when its status line says
+   * so or when part of its checklist is ticked. Filtering still uses issue.status.
+   */
+  function displayStatus(issue) {
+    if (issue.status === 'completed') return { kind: 'completed', label: 'Completed' };
+    if (issue.status === 'overview') return { kind: 'overview', label: 'Overview' };
+    const said = /\*\*Status:\*\*\s*in[- ]progress/i.test(issue.metaLine || '');
+    if (said) return { kind: 'in-progress', label: 'In progress' };
+    return { kind: 'open', label: 'Open' };
+  }
+
+  function statusLabel(issue) {
+    const s = displayStatus(issue);
+    return '<span class="status status--' + s.kind + '"><span class="status__dot" aria-hidden="true"></span>' + s.label + '</span>';
+  }
+
+  function renderRail() {
+    const list = getFilteredIssues();
+    if (!list.length) {
+      $('issue-list').innerHTML = '<li class="issue-list__empty">' + (state.issues.length ? 'No issues match the filters.' : 'No issues yet.') + '</li>';
+      return;
+    }
+    $('issue-list').innerHTML = list.map((issue) => {
+      const current = !state.externalDoc && issue.filename === state.selectedFile;
+      const meta = [statusLabel(issue)];
+      if (issue.isTracking) meta.push('<span class="tag tag--epic">Epic</span>');
+      if (issue.journey) meta.push('<span class="tag">' + escapeHtml(issue.journey) + '</span>');
+      if (issue.effortDays != null) meta.push('<span class="tag">' + escapeHtml(issue.effortDays) + 'd</span>');
+      if (issue.totalChecks) meta.push('<span class="issue-row__fact" title="Checklist">☑ ' + issue.checkedCount + '/' + issue.totalChecks + '</span>');
+      return '<li class="issue-list__item"><button type="button" class="issue-row' + (issue.status === 'completed' ? ' issue-row--completed' : '') + '" data-file="' + escapeHtml(issue.filename) + '" aria-current="' + current + '">' +
+        '<span class="issue-row__title">' + (issue.number ? '<span class="issue-row__number">#' + escapeHtml(issue.number) + '</span>' : '') + '<span class="issue-row__name">' + escapeHtml(issue.title) + '</span></span>' +
+        '<span class="issue-row__meta">' + meta.join('') + '</span></button></li>';
+    }).join('');
+  }
+
+  function renderFooter() {
+    const formatted = formatDeployedAt(state.deployedAt);
+    $('deployed-at').textContent = formatted ? 'Deployed ' + formatted : (state.localMode ? 'Read from disk' : 'Working tree (live)');
+    if (state.deployedAt) $('deployed-at').title = state.deployedAt;
+    $('mode-label').textContent = state.localMode ? 'Local folder mode' : '';
+  }
+
+  function renderViewer() {
+    renderStats();
+    renderRail();
+    renderFooter();
+    document.querySelectorAll('#status-filter [data-filter]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.filter === state.filter)));
+    $('view-rendered').setAttribute('aria-pressed', String(!state.showRaw));
+    $('view-raw').setAttribute('aria-pressed', String(state.showRaw));
+
+    const viewer = $('viewer');
+    if (state.localMode && !state.issues.length) {
+      viewer.innerHTML = '';
+      viewer.appendChild($('local-picker-template').content.cloneNode(true));
+      $('folder-input').addEventListener('change', (e) => loadLocalFolder(e.target.files));
+      $('doc-path').textContent = '';
+      $('back-btn').hidden = true;
+      return;
+    }
+
+    let title, content, baseDir, pathLabel;
+    if (state.externalDoc) {
+      pathLabel = state.externalDoc.path;
+      baseDir = dirname(state.externalDoc.path);
+      content = state.externalDoc.content;
+      $('back-btn').hidden = !state.selectedFile;
+      if (content == null) {
+        viewer.innerHTML = '<div class="notice notice--danger">Could not open <code>' + escapeHtml(state.externalDoc.path) + '</code>: ' + escapeHtml(state.externalDoc.error || 'unknown error') + '</div>';
+        $('doc-path').textContent = pathLabel;
+        return;
+      }
+    } else {
+      const issue = state.issues.find((x) => x.filename === state.selectedFile);
+      $('back-btn').hidden = true;
+      if (!issue) {
+        viewer.innerHTML = '<div class="document__empty">' + (state.issues.length ? 'Select an issue.' : 'No issues found in <code>docs/issues/</code>.') + '</div>';
+        $('doc-path').textContent = '';
+        return;
+      }
+      title = issue.title;
+      content = issue.content;
+      baseDir = state.issuesDir;
+      pathLabel = state.issuesDir + '/' + issue.filename;
+    }
+    $('doc-path').textContent = pathLabel;
+    document.title = (title ? title + ' · ' : '') + 'Tutti Issues';
+    viewer.innerHTML = state.showRaw
+      ? '<pre class="raw">' + escapeHtml(content) + '</pre>'
+      : '<article class="markdown">' + renderMarkdown(content, baseDir) + '</article>';
+  }
+
+  function scrollToAnchor(anchor) {
+    const el = document.getElementById(anchor) || document.getElementById(slugify(anchor));
+    if (el) el.scrollIntoView({ block: 'start' });
+  }
+
+  // ------------------------------------------------------------------------
+  // Theme
+  // ------------------------------------------------------------------------
+  // The saved theme is applied in <head> before first paint. Without one the
+  // page follows the OS, and dark is the default (as in Magic Patterns).
+  function currentTheme() {
+    const forced = document.documentElement.getAttribute('data-theme');
+    if (forced === 'dark' || forced === 'light') return forced;
+    return matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+  }
+  function syncThemeToggle() {
+    const label = currentTheme() === 'dark' ? 'Switch to light theme' : 'Switch to dark theme';
+    $('theme-toggle').setAttribute('aria-label', label);
+  }
+  function toggleTheme() {
+    const next = currentTheme() === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', next);
+    try { localStorage.setItem('tutti-issues-theme', next); } catch { /* storage unavailable */ }
+    syncThemeToggle();
+  }
+  syncThemeToggle();
+  matchMedia('(prefers-color-scheme: light)').addEventListener('change', syncThemeToggle);
+
+  // ------------------------------------------------------------------------
+  // Events
+  // ------------------------------------------------------------------------
+  $('search').addEventListener('input', (e) => { state.search = e.target.value; renderRail(); });
+  $('hide-epics').addEventListener('change', (e) => { state.hideEpics = e.target.checked; renderViewer(); });
+  $('status-filter').addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-filter]');
+    if (!btn) return;
+    state.filter = btn.dataset.filter;
+    renderViewer();
+  });
+  $('issue-list').addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-file]');
+    if (btn) selectIssue(btn.dataset.file);
+  });
+  $('view-rendered').addEventListener('click', () => { state.showRaw = false; renderViewer(); });
+  $('view-raw').addEventListener('click', () => { state.showRaw = true; renderViewer(); });
+  $('back-btn').addEventListener('click', () => { if (state.selectedFile) selectIssue(state.selectedFile); });
+  $('theme-toggle').addEventListener('click', toggleTheme);
+  $('viewer').addEventListener('click', (e) => {
+    const link = e.target.closest('a[data-doc-link], a[data-anchor]');
+    if (!link) return;
+    e.preventDefault();
+    if (link.dataset.docLink) openDoc(link.dataset.docLink, link.dataset.anchor);
+    else scrollToAnchor(link.dataset.anchor);
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement && document.activeElement.tagName);
+    if (e.key === '/' && !typing) { e.preventDefault(); $('search').focus(); $('search').select(); }
+    else if (e.key === 't' && !typing) { toggleTheme(); }
+    else if (e.key === 'Escape' && document.activeElement === $('search')) { $('search').blur(); }
+  });
+
+  loadIssues().then(watchForChanges);
+
+  // ------------------------------------------------------------------------
+  // Live updates: the server sends "change" on /api/events whenever a file
+  // under docs/ changes; refresh the list and the open document in place.
+  // ------------------------------------------------------------------------
+  function watchForChanges() {
+    if (state.localMode || typeof EventSource === 'undefined') return;
+    const events = new EventSource('/api/events');
+    let refreshing = null;
+    events.addEventListener('change', () => {
+      if (refreshing) return;
+      refreshing = refreshInPlace().finally(() => { refreshing = null; });
+    });
+  }
+
+  async function refreshInPlace() {
+    const main = $('main');
+    const scroll = main.scrollTop;
+    try {
+      const res = await fetch('/api/issues', { cache: 'no-store', headers: { Accept: 'application/json' } });
+      if (!res.ok) return;
+      const data = await res.json();
+      state.issues = data.issues || [];
+      state.deployedAt = data.deployedAt || null;
+      if (state.externalDoc && state.externalDoc.content != null) {
+        const docRes = await fetch('/api/doc?path=' + encodeURIComponent(state.externalDoc.path), { cache: 'no-store' });
+        if (docRes.ok) state.externalDoc = await docRes.json();
+      }
+    } catch {
+      return;
+    }
+    if (!state.issues.some((x) => x.filename === state.selectedFile)) applyHash();
+    renderViewer();
+    main.scrollTop = scroll;
+  }
+  </script>
+</body>
+</html>
